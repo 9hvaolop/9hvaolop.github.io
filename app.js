@@ -5,20 +5,21 @@
   const { so, ngay } = BIEUDO, main = $('#noi-dung');
   /* ---- máy chủ: chỉ dùng khi cau-hinh.js có địa chỉ ---- */
   const MAY = window.CAU_HINH; let nguoi = null, phienMa = null;
-  const goi = (ham, b) => fetch(`${MAY.url}/rest/v1/rpc/${ham}`, { method: 'POST', headers: { apikey: MAY.khoa, 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => { if (!r.ok) throw Error(ham + ' ' + r.status); return r.status === 204 ? null : r.json(); });
-  const nho = {}, tai = f => nho[f] ||= (MAY ? goi('lay', { p_phien: phienMa, p_ten: f }).then(r => { if (r.loi === 'phien') { roiLop(); throw Error('hết phiên'); } if (!r.d) throw Error(f); return r.d; }) : fetch('data/' + f + '.json').then(r => { if (!r.ok) throw Error(f); return r.json(); })).catch(e => { delete nho[f]; throw e; });
+  const goi = (ham, b) => fetch(`${MAY.url}/${ham}`, { method: 'POST', body: JSON.stringify(b) }).then(r => { if (!r.ok) throw Error(ham + ' ' + r.status); return r.json(); });
+  const nho = {}, tai = f => nho[f] ||= (MAY ? goi('lay', { phien: phienMa, ten: f }).then(r => { if (r.loi === 'phien') { roiLop(); throw Error('hết phiên'); } if (!r.d) throw Error(f); return r.d; }) : fetch('data/' + f + '.json').then(r => { if (!r.ok) throw Error(f); return r.json(); })).catch(e => { delete nho[f]; throw e; });
   const li = a => (a || []).map(x => `<li>${E(x)}</li>`).join('');
   const bo = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
   const pt = (p, k = 2) => `<span class="${p < 0 ? 'gi' : 'tr'}">${p < 0 ? '▼' : '▲'} ${so(Math.abs(p), k)}%</span>`;
   const TICH = '<svg viewBox="0 0 24 24" role="img" aria-label="đã xong"><path d="M4 13l5 6L21 4"/></svg>', GACH = '<svg viewBox="0 0 24 24" role="img" aria-label="sai"><path d="M5 5l14 14M19 5L5 19"/></svg>';
   const MON = { 'nhap-mon': 'Nhập môn', 'ky-thuat': 'Phân tích kỹ thuật', ctv: 'Nghề môi giới' };
   const GD = ['Phục hồi', 'Tăng trưởng', 'Đỉnh', 'Suy giảm'];
+  const gdChu = (i, day, chu = GD[i]) => i === 2 ? `<b class="dinh">${chu}</b>` : day ? `${chu}, <b class="day">vùng đáy</b>` : chu;
   let ML;
 
   /* ---- học bạ: có đăng nhập thì lưu theo tài khoản, không thì lưu trên trình duyệt ---- */
   let hb = { xong: {}, thi: {} }, henLuu;
   if (!MAY) try { hb = { ...hb, ...JSON.parse(localStorage.getItem('9hvaolop') || '{}') }; } catch { }
-  const guiHb = () => { clearTimeout(henLuu); henLuu = null; return goi('luu_hoc_ba', { p_phien: phienMa, p_hoc_ba: hb }).then(r => { if (r.loi === 'phien') roiLop(); }).catch(() => { henLuu = setTimeout(guiHb, 15000); }); };
+  const guiHb = () => { clearTimeout(henLuu); henLuu = null; return goi('luu_hoc_ba', { phien: phienMa, hoc_ba: hb }).then(r => { if (r.loi === 'phien') roiLop(); }).catch(() => { henLuu = setTimeout(guiHb, 15000); }); };
   const luu = () => { if (MAY) { clearTimeout(henLuu); henLuu = setTimeout(guiHb, 400); return; } try { localStorage.setItem('9hvaolop', JSON.stringify(hb)); } catch { } };
   const dsBai = () => ML.chuong.flatMap(c => c.bai.map(b => ({ ...b, c })));
   const tiep = () => dsBai().find(b => b.c.mon !== 'ctv' && !hb.xong[b.id]);
@@ -51,9 +52,9 @@
   const tua = (ten, mo = '', vet = '') => `<div class="tua"><div class="w">${vet ? `<div class="vet">${vet}</div>` : ''}<h1>${E(ten)}</h1>${mo ? `<p>${mo}</p>` : ''}</div></div>`;
   const nguon = a => `<div class="khoi"><h2>Nguồn</h2><ul class="ds">${(a || []).map(n => { const t = `<b>${E(n.ten)}</b><span>${E(n.ctck)}, ${E(n.ngay)}</span>`, u = n.drive ? 'https://drive.google.com/file/d/' + encodeURIComponent(n.drive) + '/view' : /^https:/.test(n.url || '') ? n.url : ''; return `<li>${u ? `<a href="${E(u)}" target="_blank" rel="noopener" style="display:block">${t}</a>` : `<div style="padding:12px 0">${t.replace('<b>', '<b style="display:block">')}</div>`}</li>`; }).join('')}</ul></div>`;
   const bai = (b, dangO) => `<li><a href="#b-${b.id}"${dangO === b.id ? ' aria-current="page"' : ''}><i class="o">${hb.xong[b.id] ? TICH : ''}</i><div><b>${E(b.ten)}</b>${dangO ? '' : `<span>${E(b.mo)}</span>`}</div>${dangO ? '' : `<span>${b.phut} phút</span>`}</a></li>`;
-  const song = hien => {
+  const song = (hien, day) => {
     const Y = x => 120 - 78 * Math.sin((x / 1200) * Math.PI * 2 - Math.PI / 2 + .25), d = [...Array(121)].map((_, i) => `${i ? 'L' : 'M'}${i * 10} ${Y(i * 10).toFixed(1)}`).join('');
-    return `<div class="hinh song"><svg viewBox="0 0 1200 240" role="img" aria-label="Sóng chu kỳ ngành bốn giai đoạn"><path class="d" d="M300 20V220M600 20V220M900 20V220"/><path class="c" d="${d}"/>${GD.map((g, i) => { const x = 150 + i * 300, on = i === hien; return (on ? `<circle cx="${x}" cy="${Y(x)}" r="12" class="fy"/>` : `<circle cx="${x}" cy="${Y(x)}" r="6" class="c"/>`) + `<text x="${x}" y="228" text-anchor="middle" class="${on ? 'ty' : 't'}" style="font-size:24px">${g}</text>`; }).join('')}</svg></div>`;
+    return `<div class="hinh song"><svg viewBox="0 0 1200 240" role="img" aria-label="Sóng chu kỳ ngành bốn giai đoạn"><path class="d" d="M300 20V220M600 20V220M900 20V220"/><path class="c" d="${d}"/>${GD.map((g, i) => { const x = 150 + i * 300, on = i === hien; return (on ? `<circle cx="${x}" cy="${Y(x)}" r="12" class="fy"/>` : `<circle cx="${x}" cy="${Y(x)}" r="6" class="c"/>`) + `<text x="${x}" y="228" text-anchor="middle" class="${on ? i === 2 ? 'ty dinh' : day ? 'ty day' : 'ty' : 't'}" style="font-size:24px">${g}${on && day ? ', vùng đáy' : ''}</text>`; }).join('')}</svg></div>`;
   };
   // ds: [{nhan, phu, thap, giua, cao}], hien: giá hiện tại
   const thang = (ds, hien, chu, k = 0) => {
@@ -95,13 +96,13 @@
     const o = (u, m, s) => `<a href="#${u}"><small>${m}</small>${E(s)}</a>`;
     const tkb = xoay.map(i => { const a = nm[i] || kt[i + 5] || kt[i], b = kt[i] || nm[i + 5], n = ng[(off * 5 + i) % ng.length]; return `<div${i + 1 === g.t ? ' class="nay"' : ''}><h3>${THU[i + 1]}${i + 1 === g.t ? ', hôm nay' : ''}</h3>${a ? o('b-' + a.id, MON[a.c.mon], a.ten) : o('hoc-ba', 'Ôn tập', 'Xem lại học bạ')}${o('n-' + n.id, 'Ngành', n.ten)}${b ? o('b-' + b.id, MON[b.c.mon], b.ten) : o('hoc-ba', 'Ôn tập', 'Xem lại học bạ')}</div>`; }).join('');
     const [s0, ...sk] = ML.suKien;
-    main.innerHTML = `<div class="bang-lon"><div class="w"><div><p class="ngay">${THU[g.t]}, ngày ${g.d.getUTCDate()} tháng ${g.d.getUTCMonth() + 1} năm ${g.d.getUTCFullYear()}</p><h1>9h vào lớp</h1><p class="mota">Học chứng khoán từ phiên đầu tiên tới lúc tự đọc được hồ sơ một doanh nghiệp.</p>
+    main.innerHTML = `<div class="bang-lon"><div class="w"><div><p class="ngay">${THU[g.t]}, ngày ${g.d.getUTCDate()} tháng ${g.d.getUTCMonth() + 1} năm ${g.d.getUTCFullYear()}</p><h1>9h vào lớp</h1><p class="mota">Học chứng khoán từ phiên đầu tiên tới lúc tự phân tích được một doanh nghiệp.</p>
       ${t ? `<dl class="homnay"><dt>Môn</dt><dd>${E(MON[t.c.mon])}, ${E(t.c.ten.toLowerCase())}</dd><dt>Bài</dt><dd>${E(t.ten)}</dd></dl>` : ''}<div class="nuts"><a class="nut" href="#${t ? 'b-' + t.id : 'hoc-ba'}">${t ? daHoc ? 'Học tiếp' : 'Vào học bài đầu tiên' : 'Xem học bạ'}</a><a class="nut nhe" href="#co-phieu">Tra hồ sơ cổ phiếu</a></div></div>
       <div class="phai"><svg class="dong" viewBox="0 0 200 200" role="img" aria-label="Đồng hồ giờ Việt Nam"></svg><div class="tt"></div><figure class="nenphan"><figcaption>VN-Index ${so(v.gia)} điểm ${v.pt < 0 ? '▼' : '▲'} ${so(Math.abs(v.pt))}%, đóng cửa ${ngay(v.ngay)}</figcaption>${nen}</figure></div></div></div><div class="khay" aria-hidden="true"><i style="left:12%;width:54px"></i><i style="left:17%;width:38px;background:#ffdc5e"></i><i style="left:74%;width:96px;height:15px;top:-13px;background:#3b4654;border-bottom:5px solid #c9b48a"></i></div>
     <section class="w"><h2>Bảng tin</h2><div class="tin"><div class="chinh"><span>${E(s0.ngay)}</span><h3>${E(s0.ten)}</h3><p>${E(s0.tomTat)}</p><a href="#sk-${s0.id}">Đọc điều gì thay đổi với bạn</a></div><ul class="ds">${sk.slice(0, 6).map(s => `<li><a href="#sk-${s.id}"><span>${E(s.ngay)}</span><b>${E(s.ten)}</b></a></li>`).join('')}</ul></div></section>
     <div class="dai"><section class="w"><h2>Thời khóa biểu tuần này</h2><p class="nho">Mỗi ngày ba tiết, khoảng 20 phút. Học xong bài nào, bảng tự xếp bài kế tiếp.</p><div class="tkb">${tkb}</div></section></div>
     <section class="w"><h2>Lấy vở ra</h2><div class="vo-ds">${ML.chuong.filter(c => c.mon !== 'ctv').map(vo).join('')}</div></section>
-    <div class="dai"><section class="w"><h2>${ML.nganh.length} ngành đang ở đâu trong chu kỳ?</h2>${song(-1)}<div class="gd4">${GD.map((x, i) => `<div><h3>${x}, ${ML.nganh.filter(n => n.gd === i).length} ngành</h3>${ML.nganh.filter(n => n.gd === i).map(n => `<a href="#n-${n.id}">${E(n.ten)}</a>`).join('')}</div>`).join('')}</div></section></div>
+    <div class="dai"><section class="w"><h2>${ML.nganh.length} ngành đang ở đâu trong chu kỳ?</h2>${song(-1)}<div class="gd4">${GD.map((x, i) => `<div><h3>${gdChu(i)}, ${ML.nganh.filter(n => n.gd === i).length} ngành</h3>${ML.nganh.filter(n => n.gd === i).map(n => `<a href="#n-${n.id}">${E(n.ten)}${n.day ? ', <b class="day">vùng đáy</b>' : ''}</a>`).join('')}</div>`).join('')}</div></section></div>
     <section class="w"><h2>Các công ty chứng khoán nhìn VN-Index 2027 thế nào?</h2>${kichBan()}<p class="nho">Chấm là kịch bản cơ sở, thanh là khoảng từ thấp tới tích cực. Mức tăng tính trên giá đóng cửa ${ngay(v.ngay)}. <a href="#vi-mo">Đọc giả định phía sau</a></p></section>
     ${ML.noiBo ? `<div class="dai"><section class="w"><h2>Đường đi của cộng tác viên</h2><ol class="thang5"></ol><a class="nut" href="#ctv">Vào khu cộng tác viên</a></section></div>` : ''}`;
     veDongHo();
@@ -139,19 +140,19 @@
     main.innerHTML = tua(nguoi ? 'Học bạ của ' + nguoi.ten : 'Học bạ', nguoi ? 'Điểm và tiến độ lưu theo tài khoản, đổi máy vẫn còn.' : 'Điểm và tiến độ được lưu trên trình duyệt này. Đổi máy hoặc xóa dữ liệu trình duyệt thì học bạ trống lại.') + `<section class="w"><div class="hb"><div class="tong"><div><b>${x} / ${ds.length}</b>bài đã học</div><div><b>${d.length} / ${C.length}</b>chương đã kiểm tra</div><div><b>${d.length ? so(d.reduce((a, v) => a + v, 0) / d.length, 1) : 'Chưa có'}</b>điểm trung bình</div></div>
       <table><thead><tr><th scope="col">Chương</th><th scope="col">Bài đã học</th><th scope="col">Điểm cao nhất</th></tr></thead><tbody>${C.map(c => `<tr><th scope="row"><a href="#ch-${c.id}">${E(c.ten)}</a></th><td>${xongChuong(c)} / ${c.bai.length}</td><td>${hb.thi[c.id] ? `<span class="bd">${so(hb.thi[c.id].diem, 1)}</span>` : `<a href="#kt-${c.id}">Làm bài</a>`}</td></tr>`).join('')}</tbody></table></div>
       <div class="sau">${t ? `<a class="nut" href="#b-${t.id}">Học tiếp: ${E(t.ten)}</a>` : '<b>Bạn đã học hết các bài.</b>'}<button type="button" class="nut nhe" id="xoa-hb">Xóa học bạ</button>${nguoi ? '<button type="button" class="nut nhe" id="thoat">Đăng xuất</button>' : ''}</div></section>`;
-    if (nguoi) $('#thoat').onclick = async () => { if (henLuu) await guiHb(); goi('dang_xuat', { p_phien: phienMa }).catch(() => { }); history.replaceState(null, '', '#trang-chu'); roiLop(); };
+    if (nguoi) $('#thoat').onclick = async () => { if (henLuu) await guiHb(); goi('dang_xuat', { phien: phienMa }).catch(() => { }); history.replaceState(null, '', '#trang-chu'); roiLop(); };
     $('#xoa-hb').onclick = e => { const b = e.currentTarget; if (b.dataset.s) { hb = { xong: {}, thi: {} }; luu(); T['hoc-ba'](); } else { b.dataset.s = 1; b.textContent = 'Bấm lần nữa để xóa hết'; } };
   };
 
   /* ngành */
-  T.nganh = () => { main.innerHTML = tua('Phân tích ngành', `${ML.nganh.length} ngành. Mỗi ngành có đặc điểm, chuỗi giá trị, chu kỳ, chỉ số cần theo dõi và số liệu tới tháng 12/2026.`) + `<section class="w"><div class="nganh-ds">${ML.nganh.map(n => `<a href="#n-${n.id}"><h3>${E(n.ten)}</h3><p>${E(n.motCau)}</p><span class="nho">${GD[n.gd]} · ${n.ma.slice(0, 6).map(E).join(', ')}</span></a>`).join('')}</div></section>`; };
+  T.nganh = () => { main.innerHTML = tua('Phân tích ngành', `${ML.nganh.length} ngành. Mỗi ngành có đặc điểm, chuỗi giá trị, chu kỳ, chỉ số cần theo dõi và số liệu tới tháng 12/2026.`) + `<section class="w"><div class="nganh-ds">${ML.nganh.map(n => `<a href="#n-${n.id}"><h3>${E(n.ten)}</h3><p>${E(n.motCau)}</p><span class="nho">${gdChu(n.gd, n.day)} · ${n.ma.slice(0, 6).map(E).join(', ')}</span></a>`).join('')}</div></section>`; };
   T.n = async id => {
     if (!ML.nganh.some(n => n.id === id)) return khong();
     const n = await tai('nganh/' + id), co = new Set(ML.cp.map(c => c.ma)), D = { tot: ['▲', 'tr'], xau: ['▼', 'gi'], haiChieu: ['↕', ''] };
     main.innerHTML = tua('Ngành ' + n.ten.toLowerCase().replace(/^(fdi|cntt)/, s => s.toUpperCase()), E(n.motCau), `<a href="#nganh">Phân tích ngành</a> · cập nhật ${E(n.capNhat)}`) + `<section class="w">
       <div class="khoi"><h2>Tiền đi qua những khâu nào</h2><ol class="chuoi">${n.chuoiGiaTri.map(x => `<li>${E(x)}</li>`).join('')}</ol></div>
       <div class="khoi"><h2>Đặc điểm</h2><ul>${li(n.dacDiem)}</ul></div>
-      <div class="khoi"><h2>Chu kỳ ngành</h2><p style="max-width:75ch">${E(n.chuKy.moTa)}</p>${song(n.chuKy.hienTai)}<div class="gd4">${n.chuKy.giaiDoan.map((g, i) => `<div class="${i === n.chuKy.hienTai ? 'on' : ''}"><h3>${E(g.ten)}${i === n.chuKy.hienTai ? ', hiện tại' : ''}</h3><p>${E(g.dauHieu)}</p></div>`).join('')}</div><p style="max-width:75ch;margin-top:18px"><b>Vì sao xếp ở đây:</b> ${E(n.chuKy.viSao)}</p><p class="nho">Vị trí trên sóng do lớp tự xếp từ số liệu, không phải kết luận của công ty chứng khoán.</p></div>
+      <div class="khoi"><h2>Chu kỳ ngành</h2><p style="max-width:75ch">${E(n.chuKy.moTa)}</p>${song(n.chuKy.hienTai, n.chuKy.day)}<div class="gd4">${n.chuKy.giaiDoan.map((g, i) => `<div class="${i === n.chuKy.hienTai ? 'on' : ''}"><h3>${i === n.chuKy.hienTai ? gdChu(i, n.chuKy.day, E(g.ten)) + ', hiện tại' : E(g.ten)}</h3><p>${E(g.dauHieu)}</p></div>`).join('')}</div><p style="max-width:75ch;margin-top:18px"><b>Vì sao xếp ở đây:</b> ${E(n.chuKy.viSao)}</p><p class="nho">Vị trí trên sóng do lớp tự xếp từ số liệu, không phải kết luận của công ty chứng khoán.</p></div>
       <div class="khoi"><h2>Số liệu mới nhất</h2><div class="solieu">${n.soLieu.map(s => `<div><span>${E(s.nhan)}</span><b>${E(s.giaTri)}</b><span class="nho">${E(s.ky)}. ${E(s.nguon)}</span></div>`).join('')}</div></div></section>
       <div class="dai"><section class="w hai"><div class="khoi"><h2>Điều gì làm ngành lên xuống</h2><ul class="luc">${n.dongLuc.map(x => `<li><span class="${D[x.tacDong][1]}" title="${{ tot: 'có lợi', xau: 'bất lợi', haiChieu: 'hai chiều' }[x.tacDong]}">${D[x.tacDong][0]}</span><div><b>${E(x.yeuTo)}</b>${E(x.giaiThich)}</div></li>`).join('')}</ul></div><div class="khoi"><h2>Chỉ số phải biết đọc</h2>${n.chiSo.map((c, i) => `<details${i ? '' : ' open'}><summary>${E(c.ten)}${c.tenDay && c.tenDay !== c.ten ? `, ${E(c.tenDay.toLowerCase() === c.tenDay ? c.tenDay : c.tenDay[0].toLowerCase() + c.tenDay.slice(1))}` : ''}</summary><div><p>${E(c.nghia)}</p><p><b>Cách đọc:</b> ${E(c.cachDoc)}</p>${c.luuY ? `<p><b>Lưu ý:</b> ${E(c.luuY)}</p>` : ''}</div></details>`).join('')}</div></section></div>
       <section class="w"><div class="hai"><div class="khoi"><h2>Triển vọng</h2><ul>${li(n.trienVong)}</ul></div><div class="khoi"><h2>Rủi ro</h2><ul>${li(n.ruiRo)}</ul></div></div>
@@ -292,21 +293,23 @@
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ v: Object.fromEntries($$('main input, main select').filter(e => e.id && (e.type !== 'radio' || e.checked)).map(e => [e.id, e.type === 'radio' ? true : e.value])) }));
 
-  /* ---- đăng nhập bằng số tài khoản và họ tên, không có mật khẩu ---- */
+  /* ---- đăng nhập bằng tên viết liền và 6 số cuối tài khoản, không có mật khẩu ---- */
+  const DAU_TK = '116C';
   const KHOA_PHIEN = '9hvaolop-phien', nhoPhien = v => { try { v ? localStorage.setItem(KHOA_PHIEN, v) : localStorage.removeItem(KHOA_PHIEN); } catch { } };
   function roiLop(bao = '') { clearTimeout(henLuu); henLuu = null; nhoPhien(null); phienMa = nguoi = ML = null; hb = { xong: {}, thi: {} }; for (const k in nho) delete nho[k]; $('#kq-tim').innerHTML = ''; oTim.value = ''; cuaLop(bao); }
   async function nhanLop(ma) {
-    const t = await goi('toi', { p_phien: ma }); if (t.loi) return roiLop('Phiên học đã hết hạn, bạn đăng nhập lại nhé.');
+    const t = await goi('toi', { phien: ma }); if (t.loi) return roiLop('Phiên học đã hết hạn, bạn đăng nhập lại nhé.');
     phienMa = ma; nguoi = t; hb = { xong: {}, thi: {}, ...t.hoc_ba }; nhoPhien(ma);
     document.body.classList.remove('chuavao'); document.body.classList.toggle('khach', t.vai !== 'ctv'); moLop(hot?.data);
   }
   function cuaLop(bao) {
     document.body.classList.add('chuavao'); document.title = 'Vào lớp | 9h vào lớp';
-    main.innerHTML = `<div class="bang-lon vaolop"><div class="w"><div><h1>9h vào lớp</h1><p class="mota">Học chứng khoán từ phiên đầu tiên tới lúc tự đọc được hồ sơ một doanh nghiệp.</p></div>
-      <form id="vao"><h2>Vào lớp</h2><label for="so-tk">Số tài khoản chứng khoán<input id="so-tk" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" required></label><label for="ho-ten">Họ và tên<input id="ho-ten" autocomplete="name" maxlength="80" required></label><p class="bao" role="alert">${E(bao)}</p><button class="nut">Vào lớp</button><p class="nho">Lớp không bao giờ hỏi mật khẩu, mã PIN hay OTP của ứng dụng chứng khoán. Chưa có tên trong danh sách thì nhắn Vi Lê Tường qua Zalo 0398 197 198.</p></form></div></div>`;
+    main.innerHTML = `<div class="bang-lon vaolop"><div class="w"><div><h1>9h vào lớp</h1><p class="mota">Học chứng khoán từ phiên đầu tiên tới lúc tự phân tích được một doanh nghiệp.</p></div>
+      <form id="vao"><h2>Vào lớp</h2><label for="ten-dn">Tên đăng nhập<input id="ten-dn" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" aria-describedby="ten-goi" required></label><p class="goi" id="ten-goi">Họ tên viết liền, không dấu. Ví dụ: nguyenvanan</p><label for="so-tk">Số tài khoản chứng khoán<span class="so-tk"><i>${DAU_TK}</i><input id="so-tk" inputmode="numeric" autocomplete="off" placeholder="6 số sau" pattern="[0-9]{6}" title="6 chữ số đứng sau ${DAU_TK}" required></span></label><p class="bao" role="alert">${E(bao)}</p><button class="nut">Vào lớp</button><p class="nho">Lớp không bao giờ hỏi mật khẩu, mã PIN hay OTP của ứng dụng chứng khoán. Chưa có tên trong danh sách thì nhắn Vi Lê Tường qua Zalo 0398 197 198.</p></form></div></div>`;
+    $('#so-tk').oninput = e => { const v = e.target.value.replace(/^\s*116c/i, '').replace(/\D/g, '').slice(0, 6); if (v !== e.target.value) e.target.value = v; };
     $('#vao').onsubmit = async e => {
       e.preventDefault(); const n = $('#vao .nut'), b = $('#vao .bao'); n.disabled = true; n.textContent = 'Đang mở cửa lớp'; b.textContent = '';
-      try { const r = await goi('dang_nhap', { p_so_tk: $('#so-tk').value, p_ten: $('#ho-ten').value }); if (r.phien) return await nhanLop(r.phien); b.textContent = r.loi === 'cho' ? 'Nhập sai nhiều lần quá. Đợi khoảng 15 phút rồi thử lại.' : 'Số tài khoản hoặc họ tên chưa khớp danh sách lớp. Kiểm tra lại giúp nhé.'; }
+      try { const r = await goi('dang_nhap', { so_tk: DAU_TK + $('#so-tk').value, ten: $('#ten-dn').value }); if (r.phien) return await nhanLop(r.phien); b.textContent = r.loi === 'cho' ? 'Nhập sai nhiều lần quá. Đợi khoảng 15 phút rồi thử lại.' : 'Tên đăng nhập hoặc số tài khoản chưa khớp danh sách lớp. Kiểm tra lại giúp nhé.'; }
       catch (x) { console.error(x); b.textContent = 'Chưa kết nối được. Kiểm tra mạng rồi thử lại.'; }
       n.disabled = false; n.textContent = 'Vào lớp';
     };
