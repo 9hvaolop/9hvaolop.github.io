@@ -21,7 +21,7 @@ const BIEUDO = (() => {
       doc.innerHTML = `<b>${e(d.ma)}</b> ${ngay(t)}${d.ky && d.ky !== 'ngày' ? ` (nến ${e(d.ky)})` : ''} · đóng cửa <b>${so(c)}</b> ${dv} <span class="${p < 0 ? 'gi' : 'tr'}">${p < 0 ? '▼' : '▲'} ${so(Math.abs(p))}%</span> · mở ${so(o)}, cao ${so(h)}, thấp ${so(l)} · khối lượng ${kl(v)}${d.rsi?.[i] != null ? ` · RSI ${so(d.rsi[i], 0)}` : ''}`;
     };
     const draw = () => {
-      const w = Math.round(svg.clientWidth);
+      const w = Math.round(svg.getBoundingClientRect().width);
       if (!w || w === W) return;
       W = w;
       const cao = tuy.cao || (w < 500 ? 230 : 300), R = 58, hV = 50, hR = d.rsi ? 74 : 0;

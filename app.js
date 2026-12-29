@@ -5,7 +5,8 @@
   const { so, ngay } = BIEUDO, main = $('#noi-dung');
   /* ---- máy chủ: chỉ dùng khi cau-hinh.js có địa chỉ ---- */
   const MAY = window.CAU_HINH; let nguoi = null, phienMa = null;
-  const goi = (ham, b) => fetch(`${MAY.url}/${ham}`, { method: 'POST', body: JSON.stringify(b) }).then(r => { if (!r.ok) throw Error(ham + ' ' + r.status); return r.json(); });
+  const goi1 = (ham, b) => fetch(`${MAY.url}/${ham}`, { method: 'POST', body: JSON.stringify(b) }).then(r => { if (!r.ok) throw Error(ham + ' ' + r.status); return r.json(); });
+  const goi = (ham, b) => goi1(ham, b).catch(e => { if (ham !== 'lay' && ham !== 'toi') throw e; return new Promise(r => setTimeout(r, 900)).then(() => goi1(ham, b)); });
   const nho = {}, tai = f => nho[f] ||= (MAY ? goi('lay', { phien: phienMa, ten: f }).then(r => { if (r.loi === 'phien') { roiLop(); throw Error('hết phiên'); } if (!r.d) throw Error(f); return r.d; }) : fetch('data/' + f + '.json').then(r => { if (!r.ok) throw Error(f); return r.json(); })).catch(e => { delete nho[f]; throw e; });
   const li = a => (a || []).map(x => `<li>${E(x)}</li>`).join('');
   const bo = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
