@@ -98,7 +98,7 @@
     const tkb = xoay.map(i => { const a = nm[i] || kt[i + 5] || kt[i], b = kt[i] || nm[i + 5], n = ng[(off * 5 + i) % ng.length]; return `<div${i + 1 === g.t ? ' class="nay"' : ''}><h3>${THU[i + 1]}${i + 1 === g.t ? ', hôm nay' : ''}</h3>${a ? o('b-' + a.id, MON[a.c.mon], a.ten) : o('hoc-ba', 'Ôn tập', 'Xem lại học bạ')}${o('n-' + n.id, 'Ngành', n.ten)}${b ? o('b-' + b.id, MON[b.c.mon], b.ten) : o('hoc-ba', 'Ôn tập', 'Xem lại học bạ')}</div>`; }).join('');
     const [s0, ...sk] = ML.suKien;
     main.innerHTML = `<div class="bang-lon"><div class="w"><div><p class="ngay">${THU[g.t]}, ngày ${g.d.getUTCDate()} tháng ${g.d.getUTCMonth() + 1} năm ${g.d.getUTCFullYear()}</p><h1>9h vào lớp</h1><p class="mota">Học chứng khoán từ phiên đầu tiên tới lúc tự phân tích được một doanh nghiệp.</p>
-      ${t ? `<dl class="homnay"><dt>Môn</dt><dd>${E(MON[t.c.mon])}, ${E(t.c.ten.toLowerCase())}</dd><dt>Bài</dt><dd>${E(t.ten)}</dd></dl>` : ''}<div class="nuts"><a class="nut" href="#${t ? 'b-' + t.id : 'hoc-ba'}">${t ? daHoc ? 'Học tiếp' : 'Vào học bài đầu tiên' : 'Xem học bạ'}</a><a class="nut nhe" href="#co-phieu">Tra hồ sơ cổ phiếu</a></div></div>
+      ${t ? `<dl class="homnay"><dt>Môn</dt><dd>${E(MON[t.c.mon])}, ${E(t.c.ten.toLowerCase())}</dd><dt>Bài</dt><dd>${E(t.ten)}</dd></dl>` : ''}<div class="nuts"><a class="nut" href="#${t ? 'b-' + t.id : 'hoc-ba'}">${t ? daHoc ? 'Học tiếp' : 'Vào học bài đầu tiên' : 'Xem học bạ'}</a><a class="nut nhe" href="#co-phieu">Tra hồ sơ cổ phiếu</a><a class="nut nhe" href="#danh-muc-mau">Xem danh mục mẫu</a></div></div>
       <div class="phai"><svg class="dong" viewBox="0 0 200 200" role="img" aria-label="Đồng hồ giờ Việt Nam"></svg><div class="tt"></div><figure class="nenphan"><figcaption>VN-Index ${so(v.gia)} điểm ${v.pt < 0 ? '▼' : '▲'} ${so(Math.abs(v.pt))}%, đóng cửa ${ngay(v.ngay)}</figcaption>${nen}</figure></div></div></div><div class="khay" aria-hidden="true"><i style="left:12%;width:54px"></i><i style="left:17%;width:38px;background:#ffdc5e"></i><i style="left:74%;width:96px;height:15px;top:-13px;background:#3b4654;border-bottom:5px solid #c9b48a"></i></div>
     <section class="w"><h2>Bảng tin</h2><div class="tin"><div class="chinh"><span>${E(s0.ngay)}</span><h3>${E(s0.ten)}</h3><p>${E(s0.tomTat)}</p><a href="#sk-${s0.id}">Đọc điều gì thay đổi với bạn</a></div><ul class="ds">${sk.slice(0, 6).map(s => `<li><a href="#sk-${s.id}"><span>${E(s.ngay)}</span><b>${E(s.ten)}</b></a></li>`).join('')}</ul></div></section>
     <div class="dai"><section class="w"><h2>Thời khóa biểu tuần này</h2><p class="nho">Mỗi ngày ba tiết, khoảng 20 phút. Học xong bài nào, bảng tự xếp bài kế tiếp.</p><div class="tkb">${tkb}</div></section></div>
@@ -268,6 +268,7 @@
     if (giu !== true) scrollTo(0, 0);
     const c = ML?.chuong.find(c => a === 'b' ? c.bai.some(x => x.id === b) : c.id === b), g = c?.mon === 'ctv' ? 'ctv' : NHOM[a || h] || h;
     $$('#dau a').forEach(x => x.getAttribute('href') === '#' + g ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+    const mn = $('#menu'), dg = $('[aria-current]', mn); if (dg) mn.scrollLeft = dg.offsetLeft - mn.offsetLeft - (mn.clientWidth - dg.offsetWidth) / 2;
     const t = $('h1', main)?.textContent; document.title = h === 'trang-chu' || !t ? '9h vào lớp' : t + ' | 9h vào lớp';
     if (choTra) { const v = choTra; choTra = null; for (const [i, x] of Object.entries(v)) { const e = document.getElementById(i); if (!e) continue; if (e.type === 'radio') e.checked = x; else if (e.value !== x) { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); } } }
   }
@@ -294,7 +295,7 @@
   /* ---- khởi động ---- */
   let choTra = null;
   const moLop = d => { choTra = d?.v || null; tai('muc-luc').then(m => { ML = m; di(); }).catch(() => { main.innerHTML = '<p class="cho">Chưa tải được dữ liệu. Nếu đang mở tệp trực tiếp, hãy chạy: npx serve dist</p>'; }); };
-  const hot = window.claude?.hot;
+  const hot = null;
   hot?.snapshot?.(() => ({ v: Object.fromEntries($$('main input, main select').filter(e => e.id && (e.type !== 'radio' || e.checked)).map(e => [e.id, e.type === 'radio' ? true : e.value])) }));
 
   /* ---- đăng nhập bằng tên viết liền và 6 số cuối tài khoản, không có mật khẩu ---- */
