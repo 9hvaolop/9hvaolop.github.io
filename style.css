@@ -254,8 +254,8 @@ b.dinh{color:var(--do);font-weight:800}b.day{color:var(--tang);font-weight:800}.
 .ngaythu{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;margin:0 0 14px;font-weight:600}.ngaythu span{color:var(--ink)}.chuthu{margin:0;font-family:var(--tay);font-weight:300;font-size:1.35rem;line-height:2.05;max-width:34em}
 .thudoc .nuts{margin-top:18px}.nut.vien{background:none;color:inherit;border:1.5px solid var(--ke)}.nut[hidden]{display:none}
 .trichsach{margin:22px 0 6px;font-size:1.2rem;line-height:1.55;font-weight:500;max-width:46em}.trichsach cite{display:block;font-style:normal;font-weight:400;font-size:.92rem;color:var(--mo);margin-top:6px}
-.dsthu{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.dsthu li{padding:16px 0;margin:0;border-top:1px solid var(--ke);line-height:1.6}.cuonsach{max-width:68ch}
+.dsthu{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.dsthu li{padding:16px 0;margin:0;border-top:1px solid var(--ke);line-height:1.6}.loichuc{margin:0;max-width:60ch;font-size:1.2rem;line-height:1.7;font-weight:500;text-wrap:pretty}
 @media(max-width:900px){.thudoc{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.dsthu{grid-template-columns:minmax(0,1fr)}.lathu{padding:18px 16px 22px 40px;min-height:0;background-image:linear-gradient(90deg,transparent 25px,var(--p3) 25px 27px,transparent 27px),repeating-linear-gradient(var(--oly) 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,var(--oly) 0 1px,transparent 1px 12px)}.chuthu{font-size:1.12rem;line-height:2}.cham30 blockquote{font-size:1.1rem}}
 @media(min-width:1001px) and (max-width:1160px){#dau nav{gap:0}#dau nav a{padding:10px 7px;font-size:.89rem}#dau .logo{margin-right:8px}}
-.thudoc~.dai h2+p,.cuonsach{margin-top:.7em}
+.thudoc~.dai h2+p{margin-top:.7em}
