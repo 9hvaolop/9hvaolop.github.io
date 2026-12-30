@@ -50,6 +50,9 @@
   setInterval(veDongHo, 1000);
 
   /* ---- mảnh dùng chung ---- */
+  // mỗi ngày một câu, theo ngày Việt Nam
+  const ngaySo = () => Math.floor(gioVN().d / 864e5);
+  const chamNgon = () => { const [cau, ai, o] = CHAMNGON[ngaySo() % CHAMNGON.length]; return `<figure class="cham30"><figcaption>Châm ngôn hôm nay</figcaption><blockquote>${E(cau)}</blockquote><p><b>${E(ai)}</b>, ${E(o)}</p></figure>`; };
   const tua = (ten, mo = '', vet = '') => `<div class="tua"><div class="w">${vet ? `<div class="vet">${vet}</div>` : ''}<h1>${E(ten)}</h1>${mo ? `<p>${mo}</p>` : ''}</div></div>`;
   const nguon = a => `<div class="khoi"><h2>Nguồn</h2><ul class="ds">${(a || []).map(n => { const t = `<b>${E(n.ten)}</b><span>${E(n.ctck)}, ${E(n.ngay)}</span>`, u = n.drive ? 'https://drive.google.com/file/d/' + encodeURIComponent(n.drive) + '/view' : /^https:/.test(n.url || '') ? n.url : ''; return `<li>${u ? `<a href="${E(u)}" target="_blank" rel="noopener" style="display:block">${t}</a>` : `<div style="padding:12px 0">${t.replace('<b>', '<b style="display:block">')}</div>`}</li>`; }).join('')}</ul></div>`;
   const bai = (b, dangO) => `<li><a href="#b-${b.id}"${dangO === b.id ? ' aria-current="page"' : ''}><i class="o">${hb.xong[b.id] ? TICH : ''}</i><div><b>${E(b.ten)}</b>${dangO ? '' : `<span>${E(b.mo)}</span>`}</div>${dangO ? '' : `<span>${b.phut} phút</span>`}</a></li>`;
@@ -193,6 +196,22 @@
   /* danh mục mẫu */
   T['danh-muc-mau'] = async () => DANHMUC.trang(main, await tai('danh-muc-mau'), { E, tua, nguon });
 
+  /* thông điệp: mỗi ngày một lá thư, đi vòng qua các ngăn */
+  T['thong-diep'] = async () => {
+    const d = await tai('thong-diep'), N = d.nhom, tong = N.length * N[0].thu.length, k0 = ngaySo(), g = gioVN().d;
+    const thu = k => { k %= tong; return { n: k % N.length, chu: N[k % N.length].thu[Math.floor(k / N.length)] }; };
+    main.innerHTML = tua('Thông điệp', 'Mỗi ngày một lá thư ngắn gửi cho chính mình. Đọc xong, hít một hơi rồi vào việc.') + `<section class="w thudoc"><div><article class="lathu" aria-live="polite"></article><div class="nuts"><button class="nut" id="thu-khac">Mở một lá thư khác</button><button class="nut vien" id="thu-nay" hidden>Về thư hôm nay</button></div></div>${chamNgon()}</section>
+      <div class="dai"><section class="w"><h2>${N.length} ngăn thư</h2><p>Hôm nay cần điều gì thì mở ngăn đó.</p><div class="chip" role="group" aria-label="Chọn ngăn thư">${N.map((x, i) => `<button type="button" data-n="${i}">${E(x.ten)}</button>`).join('')}</div><div id="ngan"></div></section></div>
+      <section class="w"><h2>Cuốn sách phía sau</h2><p class="cuonsach">Các ngăn thư được gợi từ cuốn <b>${E(d.sach.ten)}</b> của <b>${E(d.sach.tacGia)}</b>. Câu mở đầu mỗi ngăn trích từ sách, những lá thư còn lại do lớp tự viết. Nếu thấy hợp, bạn nên tìm đọc cả cuốn.</p></section>`;
+    let k = k0;
+    const moThu = () => { const t = thu(k), nay = k === k0; $('.lathu').innerHTML = `<p class="ngaythu">${nay ? `Thư ngày ${g.getUTCDate()} tháng ${g.getUTCMonth() + 1}` : 'Một lá thư khác'}<span>${E(N[t.n].ten)}</span></p><p class="chuthu">${E(t.chu)}</p>`; $('#thu-nay').hidden = nay; };
+    const moNgan = i => { $$('.chip button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === i)); const x = N[i]; $('#ngan').innerHTML = `<blockquote class="trichsach">${E(x.trich.chu)}<cite>${E(d.sach.ten)}, thư số ${x.trich.so}</cite></blockquote><ol class="dsthu">${x.thu.map(s => `<li>${E(s)}</li>`).join('')}</ol>`; };
+    $('#thu-khac').onclick = () => { let m; do m = k0 + 1 + Math.floor(Math.random() * (tong - 1)); while (m === k); k = m; moThu(); };
+    $('#thu-nay').onclick = () => { k = k0; moThu(); $('#thu-khac').focus(); };
+    $$('.chip button').forEach(b => b.onclick = () => moNgan(+b.dataset.n));
+    moThu(); moNgan(thu(k0).n);
+  };
+
   /* vĩ mô */
   T['vi-mo'] = async () => {
     const v = await tai('vimo'), C = v.chienLuoc;
@@ -310,7 +329,7 @@
   function cuaLop(bao) {
     document.body.classList.add('chuavao'); document.title = 'Vào lớp | 9h vào lớp';
     main.innerHTML = `<div class="bang-lon vaolop"><div class="w"><div><h1>9h vào lớp</h1><p class="mota">Học chứng khoán từ phiên đầu tiên tới lúc tự phân tích được một doanh nghiệp.</p></div>
-      <form id="vao"><h2>Vào lớp</h2><label for="ten-dn">Tên đăng nhập<input id="ten-dn" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" aria-describedby="ten-goi" required></label><p class="goi" id="ten-goi">Họ tên viết liền, không dấu. Ví dụ: nguyenvanan</p><label for="so-tk">Số tài khoản chứng khoán<span class="so-tk"><i>${DAU_TK}</i><input id="so-tk" inputmode="numeric" autocomplete="off" placeholder="6 số sau" pattern="[0-9]{6}" title="6 chữ số đứng sau ${DAU_TK}" required></span></label><p class="bao" role="alert">${E(bao)}</p><button class="nut">Vào lớp</button><p class="nho">Lớp không bao giờ hỏi mật khẩu, mã PIN hay OTP của ứng dụng chứng khoán. Chưa có tên trong danh sách thì nhắn Vi Lê Tường qua Zalo 0398 197 198.</p></form></div></div>`;
+      <div class="cotvao"><form id="vao"><h2>Vào lớp</h2><label for="ten-dn">Tên đăng nhập<input id="ten-dn" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" aria-describedby="ten-goi" required></label><p class="goi" id="ten-goi">Họ tên viết liền, không dấu. Ví dụ: nguyenvanan</p><label for="so-tk">Số tài khoản chứng khoán<span class="so-tk"><i>${DAU_TK}</i><input id="so-tk" inputmode="numeric" autocomplete="off" placeholder="6 số sau" pattern="[0-9]{6}" title="6 chữ số đứng sau ${DAU_TK}" required></span></label><p class="bao" role="alert">${E(bao)}</p><button class="nut">Vào lớp</button><p class="nho">Lớp không bao giờ hỏi mật khẩu, mã PIN hay OTP của ứng dụng chứng khoán. Chưa có tên trong danh sách thì nhắn Vi Lê Tường qua Zalo 0398 197 198.</p></form>${chamNgon()}</div></div></div>`;
     $('#so-tk').oninput = e => { const v = e.target.value.replace(/^\s*116c/i, '').replace(/\D/g, '').slice(0, 6); if (v !== e.target.value) e.target.value = v; };
     $('#vao').onsubmit = async e => {
       e.preventDefault(); const n = $('#vao .nut'), b = $('#vao .bao'); n.disabled = true; n.textContent = 'Đang mở cửa lớp'; b.textContent = '';
