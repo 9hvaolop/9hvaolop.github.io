@@ -190,6 +190,9 @@
     $$('.chip button').forEach(b => b.onclick = () => { $$('.chip button').forEach(x => x.setAttribute('aria-pressed', x === b)); ve(+b.dataset.n); }); ve(125);
   };
 
+  /* danh mục mẫu */
+  T['danh-muc-mau'] = async () => DANHMUC.trang(main, await tai('danh-muc-mau'), { E, tua, nguon });
+
   /* vĩ mô */
   T['vi-mo'] = async () => {
     const v = await tai('vimo'), C = v.chienLuoc;
@@ -297,7 +300,7 @@
   /* ---- đăng nhập bằng tên viết liền và 6 số cuối tài khoản, không có mật khẩu ---- */
   const DAU_TK = '116C';
   const KHOA_PHIEN = '9hvaolop-phien', nhoPhien = v => { try { v ? localStorage.setItem(KHOA_PHIEN, v) : localStorage.removeItem(KHOA_PHIEN); } catch { } };
-  function roiLop(bao = '') { clearTimeout(henLuu); henLuu = null; nhoPhien(null); phienMa = nguoi = ML = null; hb = { xong: {}, thi: {} }; for (const k in nho) delete nho[k]; $('#kq-tim').innerHTML = ''; oTim.value = ''; cuaLop(bao); }
+  function roiLop(bao = '') { clearTimeout(henLuu); henLuu = null; nhoPhien(null); phienMa = nguoi = ML = null; hb = { xong: {}, thi: {} }; DANHMUC.quen(); for (const k in nho) delete nho[k]; $('#kq-tim').innerHTML = ''; oTim.value = ''; cuaLop(bao); }
   async function nhanLop(ma) {
     const t = await goi('toi', { phien: ma }); if (t.loi) return roiLop('Phiên học đã hết hạn, bạn đăng nhập lại nhé.');
     phienMa = ma; nguoi = t; hb = { xong: {}, thi: {}, ...t.hoc_ba }; nhoPhien(ma);
